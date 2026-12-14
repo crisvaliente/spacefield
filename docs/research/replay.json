@@ -1,0 +1,29 @@
+{
+  "goes": {
+    "url": "https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json",
+    "http": 200,
+    "seconds": 0.926159,
+    "mime": "application/json",
+    "received": "2026-12-14T03:47:32.456006+00:00",
+    "bytes": 163704,
+    "sha256": "0aa73d73d8ec6fd1daaf7c25df7f63b487a1fe2f5dddc8ded94c06d68054ddbd"
+  },
+  "wind": {
+    "url": "https://cdaweb.gsfc.nasa.gov/pub/data/wind/waves/rad1_ascii_compressed/2020/wind_waves_rad1a_20200101.R1.Z",
+    "http": 200,
+    "seconds": 1.187961,
+    "mime": "application/x-compress",
+    "received": "2026-12-14T03:47:33.655352+00:00",
+    "bytes": 451566,
+    "sha256": "d9233858a708c8ef7e10d85e68127cb6d0c41824035909ee7162f3642ea786b7"
+  },
+  "chime": {
+    "url": "https://assets.chime-frb.ca/catalogs/catalog1/releases/210806.vFINAL/data/catalog1.210806.vFINAL.csv",
+    "http": 200,
+    "seconds": 1.443426,
+    "mime": "text/csv",
+    "received": "2026-12-14T03:47:35.111788+00:00",
+    "bytes": 221007,
+    "sha256": "affd86573fee8fe94be9d0d85e73cc787fa260b2497ccec5d9d93e1d26610ed5"
+  }
+}
