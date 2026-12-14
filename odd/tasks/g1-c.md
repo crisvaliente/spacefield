@@ -1,5 +1,5 @@
 # G1-C — Local scientific SVG export
-research/g0 · ask-on-risk · ~350 lines forecast · python3 -B -m unittest discover -s tests -v
+research/g0 · ask-on-risk · ~540 authored lines (implementation plus documentation closure) · python3 -B -m unittest discover -s tests -v
 
 ## Specs
 S1. Construí exclusivamente un visualizador científico local utilizando los lectores existentes y las observaciones reales conservadas.
@@ -13,7 +13,7 @@ S8. Commit separado y push tras auditoría satisfactoria. No publicar datos orig
 S9. Sin merge ni inicio de G2.
 
 ## Tasks
-- T1 S1-S9 worker renderer/tests/docs, parent real-data/visual/independent audit/checkpoint in progress; commit pending
+- T1 S1-S9 worker renderer/tests/docs, parent real-data/visual/independent audit/checkpoint done; implementation dc0fe1c, closure in this commit
 
 ## Log
 L1:
@@ -37,3 +37,5 @@ Commit separado y push tras auditoría satisfactoria. No publicar datos original
 Sin merge ni inicio de G2.
 
 L2: Choose static SVG with embedded lossless PNG heatmap (stdlib encoding), no frontend or mockups. Outputs ignored under .g0/. No runtime dependencies added. Separate plots/dates; no physical frequency or cross-instrument alignment. Existing readers unchanged. Scientific export, not UI design/artboards.
+
+L3: Renderer missing-module RED then 5/5 focused GREEN; full regression 29/29 (parent 3.910 s; independent 3.926 s). Both real exports byte-reproducible, numerical pixel/curve checks and pilot visual inspection passed. Existing readers/evidence unchanged. Two native approvals (workspace then committed selector), no findings: review-4d09860aee8eafea and review-0cf8be579bfd142c. Implementation dc0fe1c; passive checkpoint closure follows separately. All graphics remain ignored; terms verified only as general policies, no graphic publication authorized. No downloads or G2. Risk: none.
