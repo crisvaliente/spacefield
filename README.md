@@ -23,4 +23,6 @@ python3 -m scripts.acquire fetch .g0/new
 python3 -m scripts.acquire verify .g0/new
 ```
 
-`fetch` requires a fresh directory. Failures can leave partial files; do not use them. `verify` checks URLs, sizes and SHA-256 before decoding and printing summaries; failures exit nonzero. A local manifest detects accidental changes, not malicious replacement of both data and manifest. The GOES URL rolls forward: compare schema, cadence and units, not hashes across dates. External payloads are not included. See [protocol](docs/research/protocol.md) for the evidence threshold.
+`fetch` requires a fresh directory, HTTP 200, nonempty bodies and the G0 media types (JSON `application/json`, Wind `application/x-compress`, CSV `text/csv`). It publishes `manifest.json` by atomic rename only after all transfers finish. Failures can leave partial files; do not use them. A manifest records transport success, not scientific validity.
+
+`verify` checks URLs, sizes and SHA-256 before decoding and printing summaries; failures exit nonzero. Wind decoding stops above 4,000,000 output bytes. The verified archive URL supplies the calendar date; its directory year and RAD1 filename must agree. The minute grid is still inferred, not measured timestamps. A local manifest detects accidental changes, not malicious replacement of both data and manifest. The GOES URL rolls forward: compare schema, cadence and units, not hashes across dates. External payloads are not included. See [protocol](docs/research/protocol.md) for the evidence threshold.

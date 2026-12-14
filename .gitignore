@@ -1,2 +1,44 @@
+# Local scientific payloads, including the extensionless G0 snapshot names
 .g0/
+data/
+datasets/
+raw/
+snapshots/
+goes
+wind
+chime
+*.R1
+*.Z
+*.gz
+*.cdf
+*.fits
+*.h5
+*.hdf5
+*.csv
+*.headers
+*.utc
+xrays-*.json
+
+# Partial transfers and local scratch
 __pycache__/
+tmp/
+*.tmp
+*.part
+*.partial
+*.swp
+*~
+
+# Local credentials
+.env
+.env.*
+.netrc
+.curlrc
+credentials*
+secrets/
+secrets.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*

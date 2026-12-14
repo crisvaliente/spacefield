@@ -3,7 +3,11 @@ import csv
 import io
 import json
 import math
+import os
+import re
+import selectors
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -20,7 +24,63 @@ def extent(values):
     return [min(values), max(values)] if values else None
 
 
-def validate(name: str, path: Path) -> dict:
+WIND_MAX_BYTES = 4_000_000
+WIND_TIMEOUT = 30
+
+
+def _wind_text(path: Path) -> str:
+    """Bound decompressed bytes and the entire child lifetime, including EOF/exit."""
+    args = ['uncompress', '-c', str(path)]
+    deadline = time.monotonic() + WIND_TIMEOUT
+    child = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def remaining():
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise subprocess.TimeoutExpired(args, WIND_TIMEOUT)
+        return seconds
+
+    try:
+        output = bytearray()
+        os.set_blocking(child.stdout.fileno(), False)
+        with selectors.DefaultSelector() as selector:
+            selector.register(child.stdout, selectors.EVENT_READ)
+            while True:
+                if not selector.select(remaining()):
+                    raise subprocess.TimeoutExpired(args, WIND_TIMEOUT)
+                try:
+                    chunk = os.read(child.stdout.fileno(),
+                                    min(65536, WIND_MAX_BYTES + 1 - len(output)))
+                except BlockingIOError:
+                    continue
+                if not chunk:
+                    break
+                output.extend(chunk)
+                if len(output) > WIND_MAX_BYTES:
+                    raise ValueError('RAD1 decompressed output exceeds 4,000,000 bytes')
+        code = child.wait(timeout=remaining())
+        if code:
+            raise subprocess.CalledProcessError(code, args)
+        return output.decode('ascii')
+    except BaseException:
+        child.kill()
+        child.wait()
+        raise
+    finally:
+        child.stdout.close()
+
+
+def _wind_date(source_url):
+    match = re.fullmatch(
+        r'https://cdaweb\.gsfc\.nasa\.gov/pub/data/wind/waves/'
+        r'rad1_ascii_compressed/([0-9]{4})/wind_waves_rad1a_([0-9]{8})\.R1\.Z',
+        source_url or '')
+    if not match or match[1] != match[2][:4]:
+        raise ValueError('expected RAD1 source URL with matching directory year')
+    return datetime.strptime(match[2], '%Y%m%d')
+
+
+def validate(name: str, path: Path, *, source_url: str | None = None) -> dict:
     if name == 'goes':
         rows = json.loads(path.read_text())
         if not isinstance(rows, list) or not rows:
@@ -51,8 +111,8 @@ def validate(name: str, path: Path) -> dict:
                     electron_contamination=sum(r.get('electron_contaminaton') is True for r in rows),
                     missing=len(rows)-len(values), numeric_range=extent(values))
     if name == 'wind':
-        text = subprocess.run(['uncompress', '-c', str(path)], check=True,
-                              capture_output=True, text=True, timeout=30).stdout
+        day = _wind_date(source_url)
+        text = _wind_text(path)
         rows = [line.split() for line in text.splitlines() if line.strip()]
         if len(rows) != 256 or any(len(row) != 1441 for row in rows):
             raise ValueError('RAD1 requires 256 channel rows x 1441 values')
@@ -66,8 +126,9 @@ def validate(name: str, path: Path) -> dict:
         background = [row[-1] for row in rows if good(row[-1])]
         return dict(product='processed RAD1 spectrum (includes interpolated channels)',
                     shape=[1440, 256], stored_shape=[256, 1441],
-                    time_range=['2020-01-01T00:00:00Z', '2020-01-01T23:59:00Z'],
-                    time_basis='inferred from requested 20200101 daily file; 1-minute cadence',
+                    time_range=[day.strftime('%Y-%m-%dT00:00:00Z'),
+                                day.strftime('%Y-%m-%dT23:59:00Z')],
+                    time_basis=f'inferred from requested {day:%Y%m%d} daily file; 1-minute cadence',
                     frequency_range=[20, 1040], frequency_mapping='nominal endpoints only',
                     units={'frequency': 'kHz', 'samples': 'multiple of daily minimum',
                            'background': 'mV/sqrt(Hz)'}, useful=len(values),

@@ -15,6 +15,10 @@ URLS = {
 }
 
 
+# Restrict fetch to the media types observed in the G0 evidence.
+MEDIA_TYPES = {'goes': 'application/json', 'wind': 'application/x-compress', 'chime': 'text/csv'}
+
+
 def fingerprint(path):
     return {'bytes': path.stat().st_size,
             'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -37,10 +41,16 @@ def fetch(directory):
         code, elapsed, mime = result.stdout.split(' ', 2)
         if code != '200':
             raise ValueError(f'{name}: HTTP {code}')
+        if mime.partition(';')[0].strip().lower() != MEDIA_TYPES[name]:
+            raise ValueError(f'{name}: unexpected content type')
+        if not path.stat().st_size:
+            raise ValueError(f'{name}: empty response')
         records[name] = dict(url=url, http=int(code), seconds=float(elapsed),
                              mime=mime, received=datetime.now(timezone.utc).isoformat(),
                              **fingerprint(path))
-    (directory / 'manifest.json').write_text(json.dumps(records, indent=2) + '\n')
+    partial = directory / 'manifest.json.part'
+    partial.write_text(json.dumps(records, indent=2) + '\n')
+    partial.replace(directory / 'manifest.json')
 
 
 def main():
@@ -63,7 +73,8 @@ def main():
         if records[name]['url'] != url:
             raise ValueError(f'unexpected source: {name}')
         check(args.directory / name, records[name])
-    print(json.dumps({n: validate(n, args.directory / n) for n in URLS},
+    print(json.dumps({n: validate(n, args.directory / n, source_url=records[n]['url'])
+                      for n in URLS},
                      indent=2, allow_nan=False))
 
 
