@@ -4,7 +4,49 @@ A personal digital observatory feasibility experiment. Can a laptop retrieve and
 
 Start with the [decision](docs/research/G0-feasibility.md), [source inventory](docs/research/source-inventory.md) and [checkpoint](docs/research/checkpoint.md). Read [operating rules](AGENTS.md) before downloading anything.
 
-## Reproduce
+## Offline G1-B reader
+
+For the authorized descriptive scope, see [G1-A](docs/research/G1-A.md).
+From the repository root, first run both G0 `verify` commands below; stop on
+any mismatch. Then reproduce the reader summaries without downloads or output files:
+
+```sh
+python3 -B -m scripts.scientific .g0 --manifest docs/research/manifest.json
+python3 -B -m scripts.scientific .g0/replay --manifest docs/research/replay.json
+python3 -B -m unittest discover -s tests -p test_scientific.py -v
+```
+
+Public Python API (`from scripts.scientific import ...`):
+
+| Function | Contract |
+|---|---|
+| `read_snapshot(directory, manifest)` | Explicitly trusted manifest; checks both GOES/Wind sizes, SHA-256, source URLs, HTTP, media types, receipt timestamps and transfer durations before parsing either. Returns `goes`, `wind`, `provenance`. No CHIME file required. |
+| `screen_goes(rows)` | Pure screening helper. Returns copied `records` with original fields, UTC, inclusion and reason codes; independent satellite/band `groups` with aligned UTC/screened values, counts, exclusions and ranges. |
+| `decode_wind(text, source_url)` | Pure ASCII helper; checks 256 × 1441 finite nonnegative values and archive date. Returns channel × minute `original`, separate `references`, `screened`, `zero_mask`, anchor candidates, empty/partial minutes, nominal UTC grid and numerical summary. |
+
+Only `read_snapshot` performs integrity/provenance checks; the pure helpers are
+for already trusted data and synthetic tests. Manifest trust is the caller's
+responsibility: use the committed evidence, not a replacement supplied with data.
+Snapshots require both expected GOES bands with at least two source records each;
+counts include screened-out rows. No fixed length or complete cadence is required.
+`screen_goes` also accepts single-band subsets; satellite IDs must be positive integers.
+Wind decoding reuses the G0 bounded decoder (4,000,000 bytes, 30 seconds).
+
+GOES excludes true/absent/non-boolean `electron_contaminaton`, invalid times and
+missing/nonfinite/nonpositive flux, preserving each original row and reason.
+Flux stays W/m²; corrections are not subtracted again. False is not full quality
+certification. Missing instants are not synthesized; excluded points are `None`.
+Wind keeps positive subunity ratios and positive samples on zero-reference rows.
+Zeros become `None` only in the screened layer; empty/partial minutes stay explicit.
+Indices are not physical frequencies; UTC is nominal, not measured timing.
+Reference units and background estimator remain unresolved; anchor candidates
+are not a per-minute sampling mask. No interpolation, calibration, event logic,
+frequency drift, cross-instrument comparison or G1-C work is performed.
+The CLI prints counts/ranges, interpolation-residual checks, GOES units/quality
+caveat and Wind units, time basis, uncertainty and nominal UTC range, not full
+arrays; use the API for originals and masks. External observations remain local.
+
+## Reproduce G0
 
 From the repository root on Linux, use Python 3.11+, GNU `uncompress` (gzip) and, only for acquisition, curl ≥8.4 with streaming `--max-filesize` enforcement. No Python packages, API keys or accounts. Tested on Python 3.14.4 and curl 8.18.0.
 
