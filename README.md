@@ -41,10 +41,50 @@ Zeros become `None` only in the screened layer; empty/partial minutes stay expli
 Indices are not physical frequencies; UTC is nominal, not measured timing.
 Reference units and background estimator remain unresolved; anchor candidates
 are not a per-minute sampling mask. No interpolation, calibration, event logic,
-frequency drift, cross-instrument comparison or G1-C work is performed.
+frequency drift or cross-instrument comparison is performed.
 The CLI prints counts/ranges, interpolation-residual checks, GOES units/quality
 caveat and Wind units, time basis, uncertainty and nominal UTC range, not full
 arrays; use the API for originals and masks. External observations remain local.
+
+## Local scientific SVG export (G1-C)
+
+Export retained, verified observations offline with the unchanged reader. Each
+command requires a **fresh** output directory beneath the repository's ignored
+`.g0/`, with an existing parent; existing files/directories and symlink output
+paths are rejected. No downloads or additional dependencies are used.
+
+```sh
+python3 -B -m scripts.visualize .g0 --manifest docs/research/manifest.json --output .g0/g1c-pilot
+python3 -B -m scripts.visualize .g0/replay --manifest docs/research/replay.json --output .g0/g1c-replay
+python3 -B -m unittest discover -s tests -p test_visualize.py -v
+```
+
+Success exits 0, prints the `wind.svg` then `goes.svg` paths (one per line), and
+leaves stderr empty. Rejected inputs exit 1 with `visualize: <reason>` on stderr,
+empty stdout and no output writes; argument errors use argparse's exit 2.
+Both inputs are validated and both documents rendered before directory creation.
+An I/O failure during writing may leave a partial directory; never reuse it.
+For a repeatability check, choose another fresh directory: identical inputs produce
+byte-identical exports, without embedding the destination or current clock.
+
+Open either SVG directly in an SVG-capable viewer; no server, network, scripts,
+external fonts or linked resources are needed. The documents include visible
+source URLs, hashes, receipt/transfer metadata, counts, units and limitations.
+
+| Export | Interpretation |
+|---|---|
+| `wind.svg` | 2020-01-01 nominal UTC × channel index, index 0 at bottom. Embedded lossless 1440 × 256 PNG, one pixel per supplied cell; zeros gray/unknown. Explicit linear relative-ratio min/max colorbar preserves subunity samples; no frequency or absolute calibration. |
+| `goes.svg` | Separate satellite/band panels with date ticks, real UTC spacing and independent linear irradiance W/m² axes. Excluded/invalid rows and gaps >60 seconds break curves; isolated samples are points. Coverage counts retained minute slots; missing minutes count absent slots inside each supplied span, separately from exclusions. |
+
+These are descriptive derived exports, **not scientific-quality certification**.
+Wind reference units/background, interpolation and nominal timing remain
+unresolved; GOES false flags are not full quality control. Dates are intentionally
+separate: no alignment, event detection, calibration or cross-instrument inference.
+Exports contain metadata, vector curves and embedded raster, not original data
+arrays. **Keep real exports ignored/local**: no redistribution of inputs or derived
+graphics without checking terms. Synthetic tests validate rendering only, never
+scientific access. Human visual inspection, independent review and checkpoint
+remain separate gates; this command does not authorize publication or G2.
 
 ## Reproduce G0
 
